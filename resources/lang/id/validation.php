@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'required' => ':attribute wajib diisi.',
+    'encoding' => ':attribute berisi karakter yang tidak valid.',
+    'string' => ':attribute harus berupa teks.',
+    'integer' => ':attribute harus berupa bilangan bulat.',
+    'numeric' => ':attribute harus berupa angka.',
+    'boolean' => ':attribute tidak valid.',
+    'min' => ':attribute minimal :limit.',
+    'max' => ':attribute maksimal :limit.',
+    'between' => ':attribute harus antara :min dan :max.',
+    'in' => ':attribute yang dipilih tidak valid.',
+    'email' => ':attribute harus berupa alamat email yang valid.',
+    'phone_id' => ':attribute harus berupa nomor telepon Indonesia yang valid, diawali 08 atau +628.',
+    'date' => ':attribute harus berupa tanggal yang valid.',
+    'date_format' => ':attribute harus berupa tanggal yang valid.',
+    'time' => ':attribute harus berupa jam yang valid.',
+    'before_or_equal' => ':attribute tidak boleh setelah :date.',
+    'after_or_equal' => ':attribute tidak boleh sebelum :date.',
+    'confirmed' => 'Konfirmasi :attribute tidak cocok.',
+    'person_name' => ':attribute hanya boleh berisi huruf, spasi, titik, apostrof, dan tanda hubung.',
+    'plain_text' => ':attribute tidak boleh berisi tag HTML, script, atau karakter khusus.',
+    'slug' => ':attribute hanya boleh berisi huruf kecil, angka, dan tanda hubung.',
+    'digits' => ':attribute hanya boleh berisi angka.',
+    'unique' => ':attribute sudah digunakan.',
+    'exists' => ':attribute yang dipilih tidak ditemukan.',
+    'file' => ':attribute gagal diunggah.',
+    'mimes' => ':attribute harus berupa file dengan format :values.',
+    'max_kb' => 'Ukuran :attribute maksimal :limit KB.',
+    'today' => 'hari ini',
+    'attributes' => [
+        'name' => 'Nama',
+        'email' => 'Email',
+        'phone' => 'Nomor telepon',
+        'password' => 'Password',
+        'note' => 'Catatan',
+    ],
+];

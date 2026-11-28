@@ -1,0 +1,12 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+$app = require dirname(__DIR__) . '/bootstrap/app.php';
+
+exit($app->container()->make(App\Console\ConsoleKernel::class)->handle($argv));
