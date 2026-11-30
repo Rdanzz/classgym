@@ -17,6 +17,8 @@ final class Template
 
     private array $sectionStack = [];
 
+    private array $componentStack = [];
+
     public function __construct(private readonly ViewRenderer $renderer)
     {
     }
@@ -77,6 +79,28 @@ final class Template
     public function component(string $name, array $props = []): string
     {
         return $this->renderer->render('components/' . $name, $props);
+    }
+
+    public function startComponent(string $name, array $props = []): void
+    {
+        $this->componentStack[] = [$name, $props];
+        $this->sectionStack[] = 'component:' . $name;
+        ob_start();
+    }
+
+    public function endComponent(): string
+    {
+        $section = array_pop($this->sectionStack);
+        $component = array_pop($this->componentStack);
+
+        if ($component === null || $section !== 'component:' . $component[0]) {
+            throw new LogicException('Cannot end a component without starting one.');
+        }
+
+        [$name, $props] = $component;
+        $props['slot'] = (string) ob_get_clean();
+
+        return $this->component($name, $props);
     }
 
     public function insert(string $view, array $data = []): string

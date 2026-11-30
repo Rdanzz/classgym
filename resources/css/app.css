@@ -1,0 +1,277 @@
+@import "tailwindcss" source(none);
+
+@source "../views";
+@source "../../app";
+@source "../../public/assets/js";
+
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("../fonts/inter-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("../fonts/inter-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("../fonts/inter-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("../fonts/inter-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("../fonts/plus-jakarta-sans-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("../fonts/plus-jakarta-sans-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url("../fonts/plus-jakarta-sans-latin-800-normal.woff2") format("woff2");
+}
+
+@theme {
+    --font-sans: "Inter", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+    --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+    --color-ink-950: #0b0b0f;
+    --color-ink-900: #14141a;
+    --color-ink-850: #191920;
+    --color-ink-800: #1e1e26;
+    --color-ink-700: #2a2a33;
+    --color-ink-600: #3a3a45;
+    --color-ink-500: #8a8a94;
+    --color-ink-400: #a1a1aa;
+    --color-ink-300: #c8c8d0;
+
+    --color-coral-50: #fff1f1;
+    --color-coral-100: #ffe1e2;
+    --color-coral-200: #ffc7c9;
+    --color-coral-300: #ff9ea1;
+    --color-coral-400: #ff7a7e;
+    --color-coral-500: #ff5a5f;
+    --color-coral-600: #d9343a;
+    --color-coral-700: #b4232a;
+    --color-coral-800: #8f1d22;
+
+    --color-surface: #fafaf9;
+    --color-line: #e7e5e4;
+
+    --radius-card: 1rem;
+    --radius-control: 0.625rem;
+
+    --shadow-card: 0 1px 2px rgb(12 10 9 / 0.04), 0 8px 24px -12px rgb(12 10 9 / 0.14);
+    --shadow-lift: 0 2px 4px rgb(12 10 9 / 0.06), 0 18px 40px -16px rgb(12 10 9 / 0.22);
+    --shadow-glow: 0 12px 40px -12px rgb(255 90 95 / 0.55);
+
+    --animate-fade-in: fade-in 180ms ease-out;
+
+    @keyframes fade-in {
+        from {
+            opacity: 0;
+            transform: translateY(4px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+}
+
+@layer base {
+    html {
+        -webkit-text-size-adjust: 100%;
+        text-rendering: optimizeLegibility;
+        scroll-padding-top: 5.5rem;
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-stone-300) transparent;
+    }
+
+    html[data-theme="dark"] {
+        scrollbar-color: var(--color-ink-600) var(--color-ink-950);
+    }
+
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background-color: var(--color-stone-300);
+        border: 3px solid transparent;
+        border-radius: 9999px;
+        background-clip: padding-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background-color: var(--color-stone-400);
+    }
+
+    html[data-theme="dark"] ::-webkit-scrollbar-track {
+        background: var(--color-ink-950);
+    }
+
+    html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+        background-color: var(--color-ink-600);
+    }
+
+    html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+        background-color: var(--color-coral-600);
+    }
+
+    body {
+        @apply font-sans antialiased;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-coral-500);
+        outline-offset: 2px;
+    }
+
+    dialog::backdrop {
+        background: rgb(11 11 15 / 0.6);
+        backdrop-filter: blur(4px);
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+}
+
+@utility text-balance-pretty {
+    text-wrap: balance;
+}
+
+@utility bg-grid-dark {
+    background-image:
+        linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+}
+
+@utility bg-coral-glow {
+    background-image: radial-gradient(60% 60% at 70% 20%, rgb(255 90 95 / 0.28), transparent 70%),
+        radial-gradient(40% 50% at 10% 90%, rgb(253 164 175 / 0.14), transparent 70%);
+}
+
+@utility text-gradient-coral {
+    background-image: linear-gradient(100deg, var(--color-coral-400), var(--color-rose-300));
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+@utility scrollbar-dark {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-ink-700) transparent;
+
+    &::-webkit-scrollbar-thumb {
+        background-color: var(--color-ink-700);
+    }
+
+    &::-webkit-scrollbar-thumb:hover {
+        background-color: var(--color-ink-600);
+    }
+}
+
+@utility scrollbar-none {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+@utility skeleton {
+    background-color: var(--color-line);
+    border-radius: var(--radius-control);
+    animation: var(--animate-pulse);
+}
+
+.swal2-popup {
+    font-family: var(--font-sans);
+    border-radius: var(--radius-card);
+}
+
+.swal2-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.25rem;
+    color: var(--color-ink-950);
+}
+
+.swal2-html-container {
+    color: var(--color-stone-600);
+    font-size: 0.9375rem;
+}
+
+.swal2-actions {
+    gap: 0.5rem;
+}
+
+.swal2-styled.swal2-confirm,
+.swal2-styled.swal2-cancel {
+    border-radius: var(--radius-control);
+    font-weight: 600;
+    font-size: 0.875rem;
+    padding: 0.625rem 1.125rem;
+    margin: 0;
+}
+
+.swal2-styled.swal2-confirm {
+    background-color: var(--color-coral-600);
+}
+
+.swal2-styled.swal2-confirm:hover {
+    background-color: var(--color-coral-700);
+}
+
+.swal2-styled.swal2-cancel {
+    background-color: #ffffff;
+    color: var(--color-stone-800);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 1ms !important;
+        transition-duration: 1ms !important;
+    }
+}

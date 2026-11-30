@@ -1,0 +1,20 @@
+{
+  "name": "hihugym-assets",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:vendor": "node resources/build/build-vendor.mjs",
+    "build:css": "tailwindcss -i resources/css/app.css -o public/assets/css/app.css --minify",
+    "build": "npm run build:vendor && npm run build:css",
+    "dev": "tailwindcss -i resources/css/app.css -o public/assets/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/plus-jakarta-sans": "^5.3.0",
+    "@tailwindcss/cli": "^4.3.5",
+    "chart.js": "^4.6.2",
+    "lucide-static": "^1.83.0",
+    "sweetalert2": "^11.26.26",
+    "tailwindcss": "^4.3.5"
+  }
+}

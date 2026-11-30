@@ -126,6 +126,7 @@ final class Validator
             'min' => $this->size($value, $ruleNames) >= (float) $parameters[0],
             'max' => $this->size($value, $ruleNames) <= (float) $parameters[0],
             'between' => $this->size($value, $ruleNames) >= (float) $parameters[0] && $this->size($value, $ruleNames) <= (float) $parameters[1],
+            'max_bytes' => is_string($value) && strlen($value) <= (int) $parameters[0],
             'in' => is_scalar($value) && in_array((string) $value, $parameters, true),
             'email' => $this->validateEmail($value),
             'phone_id' => $this->validatePhone($value),
@@ -133,6 +134,8 @@ final class Validator
             'time' => $this->parseDate($value, 'H:i') !== null,
             'before_or_equal' => $this->compareDate($value, $parameters[0], $data, static fn (int $result): bool => $result <= 0),
             'after_or_equal' => $this->compareDate($value, $parameters[0], $data, static fn (int $result): bool => $result >= 0),
+            'min_age' => $this->validateMinimumAge($value, (int) $parameters[0]),
+            'https_url' => is_string($value) && mb_strlen($value) <= 500 && filter_var($value, FILTER_VALIDATE_URL) !== false && str_starts_with(strtolower($value), 'https://') && preg_match('/[\s<>"\']/', $value) !== 1,
             'confirmed' => is_string($value) && ($data[$field . '_confirmation'] ?? null) === $value,
             'person_name' => is_string($value) && preg_match("/^\p{L}[\p{L}\p{M} .'\-]*$/u", $value) === 1,
             'plain_text' => is_string($value) && $this->isPlainText($value),
@@ -258,6 +261,13 @@ final class Validator
         return $this->parseDate($reference, self::DATE_FORMAT);
     }
 
+    private function validateMinimumAge(mixed $value, int $years): bool
+    {
+        $birthDate = $this->parseDate($value, self::DATE_FORMAT);
+
+        return $birthDate !== null && $birthDate <= $this->clock->today()->modify('-' . $years . ' years');
+    }
+
     private function isPlainText(string $value): bool
     {
         if (preg_match('/[<>]/', $value) === 1) {
@@ -313,7 +323,7 @@ final class Validator
     private function messageParameters(string $rule, array $parameters, array $labels): array
     {
         return match ($rule) {
-            'min', 'max', 'max_kb' => ['limit' => $parameters[0] ?? ''],
+            'min', 'max', 'max_kb', 'max_bytes', 'min_age' => ['limit' => $parameters[0] ?? ''],
             'between' => ['min' => $parameters[0] ?? '', 'max' => $parameters[1] ?? ''],
             'mimes' => ['values' => implode(', ', $parameters)],
             'before_or_equal', 'after_or_equal' => ['date' => $this->referenceLabel($parameters[0] ?? '', $labels)],

@@ -5,9 +5,11 @@ declare(strict_types=1);
 use App\Core\Application;
 use App\Core\Container;
 use App\Core\Database\Connection;
+use App\Core\Database\Migrator;
 use App\Core\Exceptions\ExceptionHandler;
 use App\Core\Http\MiddlewareRegistry;
 use App\Core\Http\Pipeline;
+use App\Core\Http\TerminationQueue;
 use App\Core\Routing\Router;
 use App\Core\Routing\UrlGenerator;
 use App\Core\Security\ContentSecurityPolicy;
@@ -23,6 +25,13 @@ use App\Core\Support\SystemClock;
 use App\Core\Support\Translator;
 use App\Core\Validation\Validator;
 use App\Core\View\ViewRenderer;
+use App\Services\Auth\AuthService;
+use App\Services\Notification\ArrayMailTransport;
+use App\Services\Notification\LogMailTransport;
+use App\Services\Notification\MailTransport;
+use App\Services\Notification\SmtpMailTransport;
+use App\Services\Storage\StoragePathResolver;
+use App\Services\System\MaintenanceState;
 
 return static function (Container $container, Application $app): void {
     $config = $container->make(Config::class);
@@ -72,6 +81,29 @@ return static function (Container $container, Application $app): void {
         (array) $config->get('database'),
     ));
 
+    $container->singleton(Migrator::class, static fn (Container $c): Migrator => new Migrator(
+        $c->make(Connection::class),
+        $app->basePath('database/migrations'),
+    ));
+
+    $container->singleton(MailTransport::class, static fn (Container $c): MailTransport => match ((string) $config->get('mail.mailer')) {
+        'array' => new ArrayMailTransport(),
+        'log' => new LogMailTransport($app->basePath('storage/logs'), $c->make(Clock::class)),
+        default => new SmtpMailTransport((array) $config->get('mail')),
+    });
+
+    $container->singleton(StoragePathResolver::class, static fn (): StoragePathResolver => new StoragePathResolver(
+        $app->basePath((string) $config->get('storage.private_root')),
+        $app->basePath((string) $config->get('storage.public_root')),
+    ));
+
+    $container->singleton(MaintenanceState::class, static fn (): MaintenanceState => new MaintenanceState(
+        $app->basePath('storage/framework'),
+        $app->basePath('storage/logs'),
+    ));
+
+    $container->singleton(TerminationQueue::class);
+    $container->singleton(AuthService::class);
     $container->singleton(ExceptionHandler::class);
     $container->singleton(Pipeline::class);
     $container->singleton(Validator::class);

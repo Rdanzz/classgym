@@ -81,7 +81,13 @@ final class UploadedFile
             return '';
         }
 
-        $mimeType = (new finfo(FILEINFO_MIME_TYPE))->file($this->temporaryPath);
+        set_error_handler(static fn (): bool => true);
+
+        try {
+            $mimeType = (new finfo(FILEINFO_MIME_TYPE))->file($this->temporaryPath);
+        } finally {
+            restore_error_handler();
+        }
 
         return is_string($mimeType) ? $mimeType : '';
     }

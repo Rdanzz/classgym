@@ -6,6 +6,7 @@ return [
     'reference' => 'Kode referensi: :reference',
     'back_home' => 'Kembali ke Beranda',
     'retry_after' => 'Silakan coba lagi dalam :seconds detik.',
+    'debug_heading' => 'Detail debug (hanya tampil di local)',
     400 => [
         'title' => 'Permintaan Tidak Valid',
         'message' => 'Permintaan tidak dapat diproses.',

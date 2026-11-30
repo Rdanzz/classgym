@@ -637,7 +637,8 @@ Template adalah file PHP biasa di `resources/views` dengan ekstensi `.php`. Vari
 | `modal` | Dialog dengan fokus terkunci dan tombol tutup |
 | `breadcrumb` | Navigasi dashboard |
 | `empty-state` | Ikon, judul, deskripsi, aksi |
-| `icon` | Merender ikon Lucide dari sprite lokal |
+| `icon` | Diimplementasikan sebagai helper `icon()` (lebih ringan daripada render view per ikon) |
+| `page-header`, `flash-messages`, `error-panel` | Judul halaman dashboard, pesan flash, isi halaman error |
 | `pagination` | Navigasi halaman |
 | `navbar`, `sidebar`, `footer` | Navigasi |
 | `class-card`, `session-row`, `pricing-card`, `instructor-card`, `testimonial-card` | Komponen domain |
@@ -752,6 +753,8 @@ flowchart TD
 ```
 
 Bila email tidak terdaftar, aplikasi tetap menjalankan `password_verify` terhadap hash dummy agar waktu respons tidak membocorkan keberadaan akun.
+
+Cooldown juga berlaku untuk email yang tidak terdaftar (penghitungnya disimpan di `rate_limits`), sehingga pesan cooldown tidak dapat dipakai untuk menebak email mana yang terdaftar. Akun terdaftar memakai `users.failed_login_count` dan `users.locked_until`.
 
 ### 15.3 Password
 
@@ -955,22 +958,26 @@ Kelas di `database/seeders` sesuai `DATABASE.md` Bagian 10, dipanggil oleh `Data
 
 ### 21.2 Design Token
 
-| Token | Nilai Awal | Pemakaian |
-|---|---|---|
-| `--color-ink-950` | `#0B0B0F` | Latar website publik |
-| `--color-ink-900` | `#14141A` | Permukaan kartu gelap |
-| `--color-ink-700` | `#2A2A33` | Border gelap |
-| `--color-coral-500` | `#FF5A5F` | Aksen utama, tombol primer |
-| `--color-coral-600` | `#E8474D` | Hover tombol primer |
-| `--color-rose-300` | `#FDA4AF` | Aksen sekunder, highlight |
-| `--color-surface` | `#FAFAF9` | Latar dashboard |
-| `--color-line` | `#E7E5E4` | Border dashboard |
-| `--font-display` | Plus Jakarta Sans | Heading |
-| `--font-sans` | Inter | Body |
-| `--radius-card` | `1rem` | Kartu |
-| `--radius-control` | `0.625rem` | Input dan tombol |
+| Token | Nilai | Pemakaian | Kontras |
+|---|---|---|---|
+| `--color-ink-950` | `#0B0B0F` | Latar website publik | |
+| `--color-ink-900` | `#14141A` | Permukaan kartu gelap | |
+| `--color-ink-700` | `#2A2A33` | Border gelap | |
+| `--color-ink-500` | `#8A8A94` | Teks sekunder di kartu gelap | 5,37 terhadap ink-900 |
+| `--color-coral-500` | `#FF5A5F` | Aksen, ikon, dan teks di latar gelap | 6,44 terhadap ink-950 |
+| `--color-coral-600` | `#D9343A` | Latar tombol primer dengan teks putih | 4,66 |
+| `--color-coral-700` | `#B4232A` | Hover tombol primer, teks link di latar terang | 6,53 terhadap putih |
+| `--color-rose-300` | `#FDA4AF` | Aksen sekunder di latar gelap | 10,39 terhadap ink-950 |
+| `--color-surface` | `#FAFAF9` | Latar dashboard | |
+| `--color-line` | `#E7E5E4` | Border dashboard | |
+| `--font-display` | Plus Jakarta Sans | Heading | |
+| `--font-sans` | Inter | Body | |
+| `--radius-card` | `1rem` | Kartu | |
+| `--radius-control` | `0.625rem` | Input dan tombol | |
 
-Nilai akhir akan diverifikasi kontrasnya (WCAG AA) saat implementasi UI.
+Nilai awal coral-600 (`#E8474D`) hanya mencapai kontras sekitar 3,9 dengan teks putih, sehingga diganti `#D9343A` agar tombol primer memenuhi WCAG AA. Coral-500 tidak dipakai sebagai warna teks di latar terang (kontras 3,05).
+
+Ikon dirender oleh helper `icon('nama', 'kelas')` yang menghasilkan `<svg><use>` ke sprite. Sprite hanya berisi ikon yang dipakai; `npm run build` memindai `icon('...')`, `'icon' => '...'`, dan `$...Icon ?? '...'` di `resources/views` dan `app`. Test `TemplateHygieneTest` gagal bila ada ikon yang belum masuk sprite.
 
 ### 21.3 JavaScript
 

@@ -4,6 +4,15 @@ declare(strict_types=1);
 
 namespace App\Console;
 
+use App\Console\Commands\DbSeedCommand;
+use App\Console\Commands\MigrateCommand;
+use App\Console\Commands\MigrateFreshCommand;
+use App\Console\Commands\MigrateRollbackCommand;
+use App\Console\Commands\MigrateStatusCommand;
+use App\Console\Commands\PaymentsExpireCommand;
+use App\Console\Commands\RemindersSendCommand;
+use App\Console\Commands\ScheduleRunCommand;
+use App\Console\Commands\SessionsGenerateCommand;
 use App\Core\Container;
 use App\Core\Support\Logger;
 use Throwable;
@@ -11,6 +20,15 @@ use Throwable;
 final class ConsoleKernel
 {
     private const COMMANDS = [
+        MigrateCommand::class,
+        MigrateRollbackCommand::class,
+        MigrateStatusCommand::class,
+        MigrateFreshCommand::class,
+        DbSeedCommand::class,
+        SessionsGenerateCommand::class,
+        PaymentsExpireCommand::class,
+        RemindersSendCommand::class,
+        ScheduleRunCommand::class,
     ];
 
     public function __construct(

@@ -8,9 +8,16 @@ use Tests\Support\HttpTestCase;
 
 final class SecurityHeadersTest extends HttpTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->router()->get('/headers-probe', static fn (): string => 'probe');
+    }
+
     public function testSuccessfulResponsesCarrySecurityHeaders(): void
     {
-        $response = $this->get('/');
+        $response = $this->get('/headers-probe');
 
         $this->assertSame(200, $response->status());
         $this->assertSecurityHeaders($response->headers());
@@ -26,7 +33,7 @@ final class SecurityHeadersTest extends HttpTestCase
 
     public function testContentSecurityPolicyDisallowsInlineScriptsWithoutNonce(): void
     {
-        $policy = (string) $this->get('/')->header('Content-Security-Policy');
+        $policy = (string) $this->get('/headers-probe')->header('Content-Security-Policy');
 
         $this->assertStringContainsString("script-src 'self' 'nonce-", $policy);
         $this->assertStringNotContainsString('unsafe-inline', $policy);
@@ -37,12 +44,12 @@ final class SecurityHeadersTest extends HttpTestCase
 
     public function testHstsIsNotSentOverPlainHttp(): void
     {
-        $this->assertFalse($this->get('/')->hasHeader('Strict-Transport-Security'));
+        $this->assertFalse($this->get('/headers-probe')->hasHeader('Strict-Transport-Security'));
     }
 
     public function testEveryResponseHasRequestId(): void
     {
-        $this->assertMatchesRegularExpression('/^[0-9a-f]{16}$/', (string) $this->get('/')->header('X-Request-Id'));
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{16}$/', (string) $this->get('/headers-probe')->header('X-Request-Id'));
     }
 
     private function assertSecurityHeaders(array $headers): void

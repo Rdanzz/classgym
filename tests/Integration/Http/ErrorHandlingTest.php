@@ -85,9 +85,22 @@ final class ErrorHandlingTest extends HttpTestCase
         $this->assertSame(403, $this->get('/error-test/forbidden')->status());
     }
 
-    public function testUnauthorizedWithoutLoginRouteReturns401(): void
+    public function testUnauthorizedPageRequestRedirectsToLoginAndRemembersUrl(): void
     {
-        $this->assertSame(401, $this->get('/error-test/unauthorized')->status());
+        $response = $this->get('/error-test/unauthorized?tab=1');
+
+        $this->assertSame(302, $response->status());
+        $this->assertSame('/login', $response->header('Location'));
+
+        $session = $this->session();
+        $session->start();
+
+        $this->assertSame('/error-test/unauthorized?tab=1', $session->get('_intended_url'));
+    }
+
+    public function testUnauthorizedJsonRequestReturns401(): void
+    {
+        $this->assertSame(401, $this->get('/error-test/unauthorized', ['Accept' => 'application/json'])->status());
     }
 
     public function testTooManyRequestsSendsRetryAfter(): void

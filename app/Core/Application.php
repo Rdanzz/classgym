@@ -7,6 +7,7 @@ namespace App\Core;
 use App\Core\Exceptions\ErrorHandling;
 use App\Core\Http\Kernel;
 use App\Core\Http\Request;
+use App\Core\Http\TerminationQueue;
 use App\Core\Routing\UrlGenerator;
 use App\Core\Support\Config;
 use Dotenv\Dotenv;
@@ -75,6 +76,18 @@ final class Application
         );
 
         $this->container->make(Kernel::class)->handle($request)->send();
+
+        $queue = $this->container->make(TerminationQueue::class);
+
+        if ($queue->isEmpty()) {
+            return;
+        }
+
+        if (function_exists('fastcgi_finish_request')) {
+            fastcgi_finish_request();
+        }
+
+        $queue->run();
     }
 
     private function bootstrap(): void

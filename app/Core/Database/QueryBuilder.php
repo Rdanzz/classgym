@@ -13,6 +13,8 @@ final class QueryBuilder
 
     private array $columns = [];
 
+    private array $joins = [];
+
     private array $wheres = [];
 
     private array $bindings = [];
@@ -44,6 +46,20 @@ final class QueryBuilder
     public function selectRaw(string $expression): self
     {
         $this->columns[] = $expression;
+
+        return $this;
+    }
+
+    public function join(string $table, string $first, string $second): self
+    {
+        $this->joins[] = 'INNER JOIN ' . self::quoteIdentifier($table) . ' ON ' . self::quoteIdentifier($first) . ' = ' . self::quoteIdentifier($second);
+
+        return $this;
+    }
+
+    public function leftJoin(string $table, string $first, string $second): self
+    {
+        $this->joins[] = 'LEFT JOIN ' . self::quoteIdentifier($table) . ' ON ' . self::quoteIdentifier($first) . ' = ' . self::quoteIdentifier($second);
 
         return $this;
     }
@@ -232,6 +248,10 @@ final class QueryBuilder
     {
         $sql = 'SELECT ' . ($this->columns === [] ? '*' : implode(', ', $this->columns))
             . ' FROM ' . self::quoteIdentifier($this->table);
+
+        if ($this->joins !== []) {
+            $sql .= ' ' . implode(' ', $this->joins);
+        }
 
         if ($this->wheres !== []) {
             $sql .= ' WHERE ' . implode(' AND ', $this->wheres);

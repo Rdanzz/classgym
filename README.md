@@ -10,7 +10,7 @@ Aplikasi web pengelolaan kelas, jadwal, membership, dan pembayaran untuk Hihu Gy
 | Ekstensi PHP | `pdo_mysql`, `mbstring`, `fileinfo`, `gd`, `openssl`, `json`, `intl` |
 | MySQL / MariaDB | MySQL 8.0+ atau MariaDB 10.6+ |
 | Composer | 2.x |
-| Node.js | 20+ (hanya untuk build aset frontend) |
+| Node.js | 20+ (hanya untuk build aset frontend: `npm install` lalu `npm run build`) |
 | Web server | Apache 2.4 dengan `mod_rewrite`, atau Nginx |
 
 ## Instalasi Lokal dengan Laragon
@@ -31,14 +31,22 @@ Aplikasi web pengelolaan kelas, jadwal, membership, dan pembayaran untuk Hihu Gy
 4. Sesuaikan `.env`:
    - `APP_URL` dengan alamat virtual host, misalnya `http://gymclass.test`.
    - `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`.
-   - Konfigurasi `MAIL_*` (disarankan Mailpit atau Mailtrap untuk development).
+   - Konfigurasi `MAIL_*`. Untuk development tanpa server SMTP, set `MAIL_MAILER=log`; email (termasuk tautan verifikasi dan reset password) ditulis ke `storage/logs/mail-YYYY-MM-DD.log`.
 5. Buat database `hihugym` di MySQL dengan charset `utf8mb4` dan collation `utf8mb4_unicode_ci`.
-6. Jalankan migration dan seeder (tersedia mulai milestone M2):
+6. Isi `ADMIN_SEED_EMAIL` dan `ADMIN_SEED_PASSWORD` (minimal 12 karakter) di `.env`, lalu jalankan migration dan seeder:
 
    ```bash
    php bin/console migrate
    php bin/console db:seed
    ```
+
+   Untuk development, tambahkan data demo:
+
+   ```bash
+   php bin/console migrate:fresh --seed --demo
+   ```
+
+   Akun demo memakai email `ayu@demo.hihugym.test` (dan `rizky`, `melati`, `dewi`, `bima`, `nanda`) dengan password `DemoMember2026!`. Data demo hanya bisa dibuat saat `APP_ENV=local`.
 
 7. Pastikan document root virtual host mengarah ke folder `public`. Jika tidak memungkinkan, `.htaccess` di root project meneruskan request ke `public` dan memblokir folder sensitif.
 8. Buka `APP_URL` di browser.
@@ -53,7 +61,7 @@ Set `APP_URL=http://127.0.0.1:8099` di `.env` saat memakai cara ini.
 
 ## Menjalankan Test
 
-1. Salin `.env.testing.example` menjadi `.env.testing` dan buat database `hihugym_testing` (dibutuhkan mulai milestone M2).
+1. Salin `.env.testing.example` menjadi `.env.testing` dan buat database `hihugym_testing`. Test database menolak berjalan di database yang namanya tidak diakhiri `_testing`.
 2. Jalankan:
 
    ```bash

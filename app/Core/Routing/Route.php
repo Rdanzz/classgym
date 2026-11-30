@@ -111,7 +111,7 @@ final class Route
                 throw new InvalidArgumentException("Parameter [{$name}] does not match the route pattern.");
             }
 
-            $path .= rawurlencode($value);
+            $path .= implode('/', array_map('rawurlencode', explode('/', $value)));
             unset($parameters[$name]);
         }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Core\Database;
 
 use DateTimeInterface;
+use LogicException;
 use PDO;
 use PDOException;
 use PDOStatement;
@@ -19,6 +20,8 @@ final class Connection
     private ?PDO $pdo = null;
 
     private int $transactionLevel = 0;
+
+    private int $commitBoundaryLevel = 0;
 
     private array $afterCommitCallbacks = [];
 
@@ -80,7 +83,7 @@ final class Connection
     public function transaction(callable $callback, int $attempts = 3): mixed
     {
         if ($this->transactionLevel > 0) {
-            return $callback($this);
+            return $this->runNested($callback);
         }
 
         for ($attempt = 1; ; $attempt++) {
@@ -106,9 +109,25 @@ final class Connection
         }
     }
 
+    public function beginTransaction(): void
+    {
+        if ($this->transactionLevel > 0) {
+            throw new LogicException('A transaction is already active.');
+        }
+
+        $this->pdo()->beginTransaction();
+        $this->transactionLevel = 1;
+        $this->commitBoundaryLevel = 1;
+    }
+
+    public function rollBack(): void
+    {
+        $this->rollBackQuietly();
+    }
+
     public function afterCommit(callable $callback): void
     {
-        if ($this->transactionLevel === 0) {
+        if ($this->transactionLevel <= $this->commitBoundaryLevel) {
             $callback();
 
             return;
@@ -180,9 +199,33 @@ final class Connection
         };
     }
 
+    private function runNested(callable $callback): mixed
+    {
+        $queuedBefore = count($this->afterCommitCallbacks);
+        $this->transactionLevel++;
+
+        try {
+            $result = $callback($this);
+        } catch (Throwable $exception) {
+            $this->transactionLevel--;
+            array_splice($this->afterCommitCallbacks, $queuedBefore);
+
+            throw $exception;
+        }
+
+        $this->transactionLevel--;
+
+        if ($this->transactionLevel <= $this->commitBoundaryLevel && $this->commitBoundaryLevel > 0) {
+            $this->runAfterCommitCallbacks();
+        }
+
+        return $result;
+    }
+
     private function rollBackQuietly(): void
     {
         $this->transactionLevel = 0;
+        $this->commitBoundaryLevel = 0;
         $this->afterCommitCallbacks = [];
 
         if ($this->pdo !== null && $this->pdo->inTransaction()) {

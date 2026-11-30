@@ -45,6 +45,19 @@ final class Router
         return $this->addRoute('POST', $path, $action);
     }
 
+    public function resource(string $path, string $controller, string $name): void
+    {
+        $path = '/' . trim($path, '/');
+
+        $this->get($path, [$controller, 'index'])->name($name . '.index');
+        $this->get($path . '/create', [$controller, 'create'])->name($name . '.create');
+        $this->post($path, [$controller, 'store'])->name($name . '.store');
+        $this->get($path . '/{id:\d+}/edit', [$controller, 'edit'])->name($name . '.edit');
+        $this->post($path . '/{id:\d+}/update', [$controller, 'update'])->name($name . '.update');
+        $this->post($path . '/{id:\d+}/toggle', [$controller, 'toggle'])->name($name . '.toggle');
+        $this->post($path . '/{id:\d+}/delete', [$controller, 'destroy'])->name($name . '.destroy');
+    }
+
     public function group(array $attributes, Closure $routes): void
     {
         $this->groupStack[] = [

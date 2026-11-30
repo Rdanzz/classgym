@@ -28,9 +28,9 @@ abstract class HttpTestCase extends TestCase
         return $this->send(Request::create('POST', $uri, $data, $headers, $files));
     }
 
-    protected function postWithToken(string $uri, array $data = [], array $headers = []): Response
+    protected function postWithToken(string $uri, array $data = [], array $headers = [], array $files = []): Response
     {
-        return $this->post($uri, array_merge(['_token' => $this->csrfToken()], $data), $headers);
+        return $this->post($uri, array_merge(['_token' => $this->csrfToken()], $data), $headers, $files);
     }
 
     protected function csrfToken(): string

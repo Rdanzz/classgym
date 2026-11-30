@@ -17,6 +17,7 @@ use App\Core\Support\Logger;
 use App\Core\Support\Translator;
 use App\Core\View\ViewRenderer;
 use App\Exceptions\BusinessRuleException;
+use App\Exceptions\RecordNotFoundException;
 use Throwable;
 
 final class ExceptionHandler
@@ -26,6 +27,7 @@ final class ExceptionHandler
         'password',
         'password_confirmation',
         'current_password',
+        'email_password',
         'new_password',
         'new_password_confirmation',
     ];
@@ -60,6 +62,7 @@ final class ExceptionHandler
                 $exception instanceof ValidationException => $this->renderValidation($request, $exception),
                 $exception instanceof BusinessRuleException => $this->renderBusinessRule($request, $exception),
                 $exception instanceof UnauthorizedHttpException => $this->renderUnauthorized($request, $exception),
+                $exception instanceof RecordNotFoundException => $this->renderHttp($request, 404, $exception),
                 $exception instanceof HttpException => $this->renderHttp($request, $exception->statusCode(), $exception),
                 default => $this->renderHttp($request, 500, $exception),
             };
@@ -72,7 +75,7 @@ final class ExceptionHandler
 
     public function report(Throwable $exception): void
     {
-        if ($exception instanceof ValidationException || $exception instanceof BusinessRuleException) {
+        if ($exception instanceof ValidationException || $exception instanceof BusinessRuleException || $exception instanceof RecordNotFoundException) {
             return;
         }
 
@@ -203,7 +206,7 @@ final class ExceptionHandler
             'status' => $status,
             'reference' => $reference,
             'retryAfterSeconds' => $exception instanceof TooManyRequestsHttpException ? $exception->retryAfterSeconds() : null,
-            'debug' => $this->shouldExposeDetails() ? $this->describe($exception) : null,
+            'debug' => $status >= 500 && $this->shouldExposeDetails() ? $this->describe($exception) : null,
         ]);
 
         return Response::html($html, $status);

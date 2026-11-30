@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Container;
+use App\Core\Exceptions\UnauthorizedHttpException;
 use App\Core\Http\JsonResponse;
 use App\Core\Http\RedirectResponse;
 use App\Core\Http\Request;
@@ -13,6 +14,9 @@ use App\Core\Routing\UrlGenerator;
 use App\Core\Session\Session;
 use App\Core\Validation\Validator;
 use App\Core\View\ViewRenderer;
+use App\Enums\UserRole;
+use App\Services\Auth\AuthService;
+use App\Validators\FormValidator;
 use LogicException;
 
 abstract class Controller
@@ -62,6 +66,24 @@ abstract class Controller
         $data = array_merge($request->postData(), $request->files());
 
         return $this->container()->make(Validator::class)->validate($data, $rules, $labels, $messages);
+    }
+
+    protected function validateWith(Request $request, FormValidator $validator): array
+    {
+        return $this->validate($request, $validator->rules(), $validator->labels());
+    }
+
+    protected function currentUserId(): int
+    {
+        return $this->container()->make(AuthService::class)->id()
+            ?? throw new UnauthorizedHttpException();
+    }
+
+    protected function redirectToDashboard(): RedirectResponse
+    {
+        $role = $this->container()->make(AuthService::class)->role();
+
+        return $this->redirectToRoute($role === UserRole::Admin ? 'admin.dashboard' : 'member.dashboard');
     }
 
     protected function flash(string $key, mixed $value): void
