@@ -11,6 +11,7 @@ use App\Enums\PaymentProofStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\TestimonialStatus;
 use App\Enums\UserRole;
+use App\Services\Classes\ClassSessionGenerator;
 use App\Services\Membership\MembershipPeriodCalculator;
 use DateTimeImmutable;
 use RuntimeException;
@@ -39,6 +40,7 @@ final class DemoSeeder extends BaseSeeder
         private readonly Clock $clock,
         private readonly Application $app,
         private readonly MembershipPeriodCalculator $periodCalculator,
+        private readonly ClassSessionGenerator $sessionGenerator,
     ) {
         parent::__construct($db);
     }
@@ -74,7 +76,130 @@ final class DemoSeeder extends BaseSeeder
             $this->testimonial($members['ayu'], 5, 'Kelas yoga pagi di Hihu jadi rutinitas favorit saya. Instrukturnya sabar dan jadwalnya mudah diatur.', TestimonialStatus::Approved, true);
             $this->testimonial($members['rizky'], 5, 'Area gym bersih dan alatnya lengkap. Perpanjang membership juga cepat lewat dashboard.', TestimonialStatus::Approved, true);
             $this->testimonial($members['bima'], 4, 'Program strength-nya terarah dan coach selalu memperhatikan teknik.', TestimonialStatus::Pending, false);
+
+            $this->classHistory([$members['ayu'], $members['rizky'], $members['bima']]);
         });
+
+        $this->sessionGenerator->generate();
+        $this->upcomingRegistration($this->memberId('ayu'));
+    }
+
+    private function classHistory(array $userIds): void
+    {
+        $today = $this->clock->today();
+        $sequence = 0;
+
+        foreach ($userIds as $userId) {
+            foreach ($this->membershipsWithPeriods($userId) as $membership) {
+                $schedules = $this->db->select(
+                    'SELECT `sc`.* FROM `class_schedules` `sc` INNER JOIN `gym_classes` `g` ON `g`.`id` = `sc`.`class_id` '
+                    . 'WHERE `g`.`category_id` = ? AND `sc`.`is_active` = 1 ORDER BY `sc`.`id`',
+                    [$membership['category_id']],
+                );
+
+                for ($offset = 14; $offset >= 1; $offset--) {
+                    $date = $today->modify('-' . $offset . ' days');
+                    $day = $date->format('Y-m-d');
+
+                    if (!$this->coveredByPeriod($membership['periods'], $day)) {
+                        continue;
+                    }
+
+                    foreach ($schedules as $schedule) {
+                        if ((int) $schedule['day_of_week'] !== (int) $date->format('N')) {
+                            continue;
+                        }
+
+                        $sequence++;
+                        $sessionId = $this->pastSession($schedule, $day);
+                        $cancelled = $sequence % 4 === 0;
+
+                        $this->db->table('class_registrations')->insert([
+                            'session_id' => $sessionId,
+                            'user_id' => $userId,
+                            'membership_id' => $membership['id'],
+                            'status' => $cancelled ? 'cancelled_by_member' : 'registered',
+                            'registered_at' => $date->modify('-2 days')->format('Y-m-d') . ' 19:00:00',
+                            'cancelled_at' => $cancelled ? $date->modify('-1 day')->format('Y-m-d') . ' 08:00:00' : null,
+                        ]);
+
+                        if (!$cancelled) {
+                            $this->db->execute('UPDATE `class_sessions` SET `registered_count` = `registered_count` + 1 WHERE `id` = ?', [$sessionId]);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private function pastSession(array $schedule, string $day): int
+    {
+        $this->db->execute(
+            'INSERT IGNORE INTO `class_sessions` (`schedule_id`, `class_id`, `branch_id`, `instructor_id`, `session_date`, `starts_at`, `ends_at`, `capacity`) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [$schedule['id'], $schedule['class_id'], $schedule['branch_id'], $schedule['instructor_id'], $day, $day . ' ' . $schedule['start_time'], $day . ' ' . $schedule['end_time'], $schedule['capacity']],
+        );
+
+        return (int) $this->db->scalar('SELECT `id` FROM `class_sessions` WHERE `schedule_id` = ? AND `session_date` = ?', [$schedule['id'], $day]);
+    }
+
+    private function upcomingRegistration(int $userId): void
+    {
+        $membership = $this->membershipsWithPeriods($userId)[0] ?? null;
+
+        if ($membership === null) {
+            return;
+        }
+
+        $session = $this->db->selectOne(
+            "SELECT `s`.`id` FROM `class_sessions` `s` INNER JOIN `gym_classes` `g` ON `g`.`id` = `s`.`class_id` "
+            . "WHERE `g`.`category_id` = ? AND `s`.`status` = 'scheduled' AND `s`.`starts_at` > ? ORDER BY `s`.`starts_at` LIMIT 1",
+            [$membership['category_id'], $this->clock->now()->modify('+1 day')->format('Y-m-d H:i:s')],
+        );
+
+        if ($session === null || !$this->coveredByPeriod($membership['periods'], (string) $this->db->scalar('SELECT `session_date` FROM `class_sessions` WHERE `id` = ?', [$session['id']]))) {
+            return;
+        }
+
+        $this->db->transaction(function () use ($session, $userId, $membership): void {
+            $this->db->table('class_registrations')->insert([
+                'session_id' => (int) $session['id'],
+                'user_id' => $userId,
+                'membership_id' => $membership['id'],
+                'registered_at' => $this->clock->now()->format('Y-m-d H:i:s'),
+            ]);
+            $this->db->execute('UPDATE `class_sessions` SET `registered_count` = `registered_count` + 1 WHERE `id` = ?', [(int) $session['id']]);
+        });
+    }
+
+    private function membershipsWithPeriods(int $userId): array
+    {
+        $memberships = [];
+
+        foreach ($this->db->select('SELECT `id`, `category_id` FROM `memberships` WHERE `user_id` = ? ORDER BY `id`', [$userId]) as $row) {
+            $memberships[] = [
+                'id' => (int) $row['id'],
+                'category_id' => (int) $row['category_id'],
+                'periods' => $this->db->select('SELECT `starts_on`, `ends_on` FROM `membership_periods` WHERE `membership_id` = ?', [(int) $row['id']]),
+            ];
+        }
+
+        return $memberships;
+    }
+
+    private function coveredByPeriod(array $periods, string $date): bool
+    {
+        foreach ($periods as $period) {
+            if ($period['starts_on'] <= $date && $period['ends_on'] >= $date) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function memberId(string $key): int
+    {
+        return (int) $this->db->table('users')->where('email', '=', $key . self::EMAIL_DOMAIN)->value('id');
     }
 
     private function createMember(string $key, string $name, string $gender, string $phone, bool $verified, bool $profileComplete): int

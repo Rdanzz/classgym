@@ -5,8 +5,20 @@ declare(strict_types=1);
 return [
     'dashboard' => [
         'subtitle' => 'Selamat datang, :name.',
-        'empty_title' => 'Statistik operasional sedang disiapkan',
-        'empty_description' => 'Ringkasan pembayaran, member aktif, dan pendaftaran kelas akan tampil di sini.',
+        'pending_payments' => 'Menunggu verifikasi',
+        'pending_payments_caption' => 'Buka daftar pembayaran',
+        'active_members' => 'Member aktif',
+        'cash_this_month' => 'Kas diterima bulan ini',
+        'registrations_today' => 'Pendaftaran sesi hari ini',
+        'cash_chart' => 'Kas diterima 6 bulan terakhir',
+        'registrations_chart' => 'Pendaftaran per kategori 30 hari terakhir',
+        'today_sessions' => 'Sesi hari ini',
+        'no_sessions_today' => 'Tidak ada sesi hari ini.',
+        'expiring' => 'Membership berakhir dalam 7 hari',
+        'no_expiring' => 'Tidak ada membership yang akan berakhir dalam 7 hari.',
+        'cancelled' => 'Dibatalkan',
+        'completed' => 'Selesai',
+        'view_all' => 'Lihat semua',
     ],
     'common' => [
         'add' => 'Tambah',

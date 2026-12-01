@@ -104,4 +104,24 @@ final class SeederTest extends DatabaseTestCase
             $this->assertSame((int) $payment['amount'], array_sum(array_map('intval', array_column($periods, 'amount'))));
         }
     }
+
+    public function testDemoSeedProducesConsistentClassRegistrations(): void
+    {
+        $this->container->make(DatabaseSeeder::class)->run();
+        $this->container->make(DemoSeeder::class)->run();
+
+        $this->assertGreaterThan(0, $this->db->table('class_registrations')->count());
+        $this->assertGreaterThan(0, $this->db->table('class_registrations')->where('status', '=', 'cancelled_by_member')->count());
+
+        $mismatched = $this->db->select(
+            "SELECT s.id FROM class_sessions s WHERE s.registered_count <> (SELECT COUNT(*) FROM class_registrations r WHERE r.session_id = s.id AND r.status = 'registered')",
+        );
+        $outsidePeriod = $this->db->select(
+            'SELECT r.id FROM class_registrations r INNER JOIN class_sessions s ON s.id = r.session_id '
+            . 'WHERE NOT EXISTS (SELECT 1 FROM membership_periods p WHERE p.membership_id = r.membership_id AND s.session_date BETWEEN p.starts_on AND p.ends_on)',
+        );
+
+        $this->assertSame([], $mismatched);
+        $this->assertSame([], $outsidePeriod);
+    }
 }

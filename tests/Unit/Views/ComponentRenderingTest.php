@@ -46,6 +46,25 @@ final class ComponentRenderingTest extends TestCase
         $this->assertStringNotContainsString('secret-password', $html);
     }
 
+    public function testFlashMessagesRenderHiddenModalDataWithNoscriptFallback(): void
+    {
+        $html = $this->views->render('components/flash-messages', ['flashSuccess' => 'Data <b>tersimpan</b>.', 'flashError' => 'Gagal menyimpan.', 'wrapperClass' => 'mb-6']);
+
+        $this->assertStringContainsString('<div hidden data-flash-messages>', $html);
+        $this->assertStringContainsString('data-flash-tone="success">Data &lt;b&gt;tersimpan&lt;/b&gt;.</p>', $html);
+        $this->assertStringContainsString('data-flash-tone="error">Gagal menyimpan.</p>', $html);
+        $this->assertStringContainsString('<noscript>', $html);
+        $this->assertStringContainsString('class="mb-6 space-y-3"', $html);
+        $this->assertStringContainsString('role="alert"', $html);
+    }
+
+    public function testFlashMessagesRenderNothingWithoutMessages(): void
+    {
+        $html = $this->views->render('components/flash-messages', ['flashSuccess' => null, 'flashError' => '']);
+
+        $this->assertSame('', trim($html));
+    }
+
     public function testButtonRendersAnchorWhenHrefGiven(): void
     {
         $anchor = $this->views->render('components/button', ['label' => 'Join', 'href' => '/classes']);

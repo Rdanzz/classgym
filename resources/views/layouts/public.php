@@ -8,11 +8,7 @@
 
     <?= $this->component('public-navbar', ['currentPath' => $currentPath ?? '/']) ?>
 
-    <?php if (!empty($flashSuccess) || !empty($flashError)): ?>
-    <div class="mx-auto w-full max-w-7xl px-5 pt-6 sm:px-8">
-        <?= $this->component('flash-messages', ['flashSuccess' => $flashSuccess ?? null, 'flashError' => $flashError ?? null]) ?>
-    </div>
-    <?php endif ?>
+    <?= $this->component('flash-messages', ['flashSuccess' => $flashSuccess ?? null, 'flashError' => $flashError ?? null, 'wrapperClass' => 'mx-auto w-full max-w-7xl px-5 pt-6 sm:px-8']) ?>
 
     <main id="main-content" class="flex-1">
         <?= $this->section('content') ?>

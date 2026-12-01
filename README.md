@@ -59,6 +59,19 @@ php -S 127.0.0.1:8099 -t public public/index.php
 
 Set `APP_URL=http://127.0.0.1:8099` di `.env` saat memakai cara ini.
 
+## Perintah CLI
+
+| Perintah | Fungsi |
+|---|---|
+| `php bin/console list` | Daftar seluruh perintah |
+| `php bin/console migrate` / `migrate:status` / `migrate:rollback` | Kelola migration |
+| `php bin/console db:seed [--demo]` | Data inti (idempoten) dan data demo (hanya local) |
+| `php bin/console schedule:run [--force]` | Tugas harian: sesi 7 hari ke depan, transaksi kedaluwarsa, pengingat membership, pembersihan data lama |
+| `php bin/console sessions:generate` / `payments:expire` / `reminders:send` | Menjalankan satu tugas secara manual |
+| `php bin/console storage:check` | Memeriksa permission storage, proteksi folder, dan pengaturan produksi |
+
+Tugas harian berjalan otomatis tanpa cron melalui request pertama setiap hari (`MAINTENANCE_PIGGYBACK=true`). Bila memakai cron, set `MAINTENANCE_PIGGYBACK=false` dan jalankan `schedule:run` setiap 15 menit. Detail di `docs/DEPLOYMENT.md`.
+
 ## Menjalankan Test
 
 1. Salin `.env.testing.example` menjadi `.env.testing` dan buat database `hihugym_testing`. Test database menolak berjalan di database yang namanya tidak diakhiri `_testing`.
@@ -67,6 +80,8 @@ Set `APP_URL=http://127.0.0.1:8099` di `.env` saat memakai cara ini.
    ```bash
    composer test
    ```
+
+Skenario uji manual, uji konkurensi, dan uji performa ada di `docs/TESTING.md`.
 
 ## Struktur Folder Utama
 
@@ -88,7 +103,15 @@ Set `APP_URL=http://127.0.0.1:8099` di `.env` saat memakai cara ini.
 - `.env` tidak boleh masuk repository.
 - Set `APP_ENV=production` dan `APP_DEBUG=false` di server produksi. Aplikasi menolak berjalan jika debug aktif di produksi.
 - Set `SESSION_SECURE_COOKIE=true` saat memakai HTTPS.
+- Jalankan `php bin/console storage:check` sebelum go-live dan setiap kali memindahkan server.
 
 ## Dokumentasi
 
-Lihat folder `docs/` untuk PRD, desain database, desain teknis, dan rencana implementasi.
+| Dokumen | Isi |
+|---|---|
+| `docs/PRD.md` | Kebutuhan produk, business rule, keamanan |
+| `docs/DATABASE.md` | Skema, constraint, transaction, urutan lock |
+| `docs/TECHNICAL-DESIGN.md` | Arsitektur dan standar kode |
+| `docs/IMPLEMENTATION-PLAN.md` | Milestone dan Definition of Done |
+| `docs/DEPLOYMENT.md` | Shared hosting, VPS Apache, VPS Nginx, cron, backup, checklist go-live |
+| `docs/TESTING.md` | Test otomatis, skenario uji manual, uji konkurensi, uji performa |

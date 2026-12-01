@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Controllers\Admin\AccountController;
+use App\Controllers\Admin\ActivityLogController;
 use App\Controllers\Admin\AdminUserController;
 use App\Controllers\Admin\BankAccountController;
 use App\Controllers\Admin\ClassCategoryController;
@@ -17,6 +18,7 @@ use App\Controllers\Admin\MemberController;
 use App\Controllers\Admin\MembershipController;
 use App\Controllers\Admin\MembershipPlanController;
 use App\Controllers\Admin\PaymentController;
+use App\Controllers\Admin\ReportController;
 use App\Controllers\Admin\TestimonialController;
 use App\Core\Routing\Router;
 
@@ -70,6 +72,13 @@ $router->group(['prefix' => '/admin', 'middleware' => ['auth', 'role:admin', 'no
     $router->post('/admins/{id:\d+}/deactivate', [AdminUserController::class, 'deactivate'])->name('admin.admins.deactivate');
     $router->post('/admins/{id:\d+}/activate', [AdminUserController::class, 'activate'])->name('admin.admins.activate');
     $router->post('/admins/{id:\d+}/reset-password', [AdminUserController::class, 'resetPassword'])->name('admin.admins.reset-password');
+
+    $router->get('/reports/revenue', [ReportController::class, 'revenue'])->name('admin.reports.revenue');
+    $router->get('/reports/members', [ReportController::class, 'members'])->name('admin.reports.members');
+    $router->get('/reports/registrations', [ReportController::class, 'registrations'])->name('admin.reports.registrations');
+    $router->get('/reports/{report:revenue|members|registrations}/export', [ReportController::class, 'export'])->name('admin.reports.export');
+
+    $router->get('/activity-logs', [ActivityLogController::class, 'index'])->name('admin.activity-logs.index');
 
     $router->get('/account', [AccountController::class, 'show'])->name('admin.account');
     $router->post('/account/password', [AccountController::class, 'updatePassword'])->name('admin.account.password');

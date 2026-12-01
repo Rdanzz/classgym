@@ -328,14 +328,50 @@ final class PaymentFlowTest extends AuthTestCase
         return $this->postWithToken('/member/checkout/' . $this->planId, ['bank_account_id' => $bankId ?? $this->bankId]);
     }
 
-    private function uploadProof(string $invoice, array $overrides = []): Response
+    public function testPdfProofIsAcceptedButActivePdfAndDisguisedScriptsAreRejected(): void
+    {
+        $this->login('member@example.test');
+        $this->checkout();
+        $invoice = $this->latestPayment()['invoice_number'];
+
+        $this->uploadProof($invoice, [], $this->fileFixture('aktif.pdf', $this->pdfContent('/OpenAction << /S /JavaScript >>')));
+        $this->assertArrayHasKey('proof', (array) $this->flashed('_errors'));
+
+        $this->uploadProof($invoice, [], $this->fileFixture('skrip.pdf', "<?php echo 'x';"));
+        $this->assertArrayHasKey('proof', (array) $this->flashed('_errors'));
+        $this->assertSame(0, $this->db->table('payment_proofs')->count());
+
+        $this->uploadProof($invoice, [], $this->fileFixture('bukti.pdf', $this->pdfContent('')));
+
+        $proof = $this->db->table('payment_proofs')->first();
+        $this->assertSame('application/pdf', $proof['file_mime']);
+        $this->assertMatchesRegularExpression('#^payment-proofs/\d{4}/\d{2}/[0-9a-f]{32}\.pdf$#', $proof['file_path']);
+    }
+
+    private function uploadProof(string $invoice, array $overrides = [], ?UploadedFile $file = null): Response
     {
         return $this->postWithToken('/member/payments/' . $invoice . '/proofs', array_merge([
             'sender_name' => 'Ayu Lestari',
             'sender_bank' => 'BCA',
             'transfer_date' => '2026-12-07',
             'transfer_amount' => '945000',
-        ], $overrides), [], ['proof' => $this->pngFixture()]);
+        ], $overrides), [], ['proof' => $file ?? $this->pngFixture()]);
+    }
+
+    private function fileFixture(string $name, string $contents): UploadedFile
+    {
+        $path = $this->fixtures . DIRECTORY_SEPARATOR . bin2hex(random_bytes(4)) . '-' . $name;
+        file_put_contents($path, $contents);
+
+        return UploadedFile::fromLocalFile($path, $name);
+    }
+
+    private function pdfContent(string $catalogExtra): string
+    {
+        return "%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R {$catalogExtra} >> endobj\n"
+            . "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n"
+            . "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >> endobj\n"
+            . "trailer << /Root 1 0 R >>\n%%EOF\n";
     }
 
     private function pngFixture(): UploadedFile

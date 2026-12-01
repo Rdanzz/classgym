@@ -14,6 +14,8 @@ Aplikasi web pengelolaan kelas gym untuk **Hihu Gym** dengan dua role (Member da
 | `docs/DATABASE.md` | Skema, constraint, transaction, urutan lock |
 | `docs/TECHNICAL-DESIGN.md` | Arsitektur, folder, routing, middleware, service, standar kode |
 | `docs/IMPLEMENTATION-PLAN.md` | Milestone M0–M14, Definition of Done, skenario test |
+| `docs/DEPLOYMENT.md` | Shared hosting, VPS Apache/Nginx, cron, backup, checklist go-live |
+| `docs/TESTING.md` | Test otomatis, skenario manual end-to-end, uji konkurensi dan performa |
 
 Keputusan di dokumen tersebut sudah disetujui pemilik project. **Jangan mengubah keputusan arsitektur, business rule, atau scope tanpa persetujuan.**
 
@@ -33,8 +35,9 @@ Keputusan di dokumen tersebut sudah disetujui pemilik project. **Jangan mengubah
 | M9 Verifikasi Pembayaran dan Membership | Selesai, disetujui |
 | M10 Pendaftaran Kelas | Selesai, disetujui |
 | M11 Testimoni | Selesai, disetujui |
-| M12 Notifikasi, Pengingat, dan Pemeliharaan | Selesai, menunggu persetujuan |
-| M13 – M14 | Belum dimulai |
+| M12 Notifikasi, Pengingat, dan Pemeliharaan | Selesai, disetujui |
+| M13 Dashboard, Laporan, dan Activity Log | Selesai, disetujui |
+| M14 Final Review dan Deployment | Selesai, disetujui |
 
 Perbarui tabel ini setiap milestone selesai.
 
@@ -94,6 +97,7 @@ Request -> public/index.php -> Kernel -> middleware global -> Router -> middlewa
 | `php bin/console db:seed [--demo]` | Isi data inti (idempoten) dan data demo |
 | `php bin/console schedule:run [--force]` | Tugas harian (sesi, kedaluwarsa transaksi, pengingat, pembersihan); tanpa `--force` maksimal sekali per hari |
 | `php bin/console reminders:send` / `payments:expire` / `sessions:generate` | Menjalankan satu tugas secara manual |
+| `php bin/console storage:check` | Cek permission storage, `.htaccess` deny-all di folder sensitif, dan pengaturan produksi (exit 1 bila ada masalah) |
 | `npm install` lalu `npm run build` | Build aset: salin vendor JS, font, sprite ikon Lucide, dan Tailwind CSS |
 | `npm run dev` | Tailwind watch mode saat mengerjakan view |
 | `php -S 127.0.0.1:8099 -t public public/index.php` | Server development alternatif tanpa Laragon (set `APP_URL` sesuai) |
@@ -105,6 +109,7 @@ Request -> public/index.php -> Kernel -> middleware global -> Router -> middlewa
 - `Tests\Support\HttpTestCase` menjalankan Kernel in-process (`get`, `post`, `postWithToken`).
 - `TestCase::freezeTime()` untuk skenario tanggal.
 - Jalankan seluruh suite setelah setiap perubahan dan sebelum melaporkan milestone selesai.
+- `tests/Integration/Http/RouteAuthorizationTest.php` memeriksa seluruh route: route baru di `/admin` atau `/member` wajib memakai `auth`, `role:*`, dan `no-cache`; route publik baru harus ditambahkan ke daftar `PUBLIC_ROUTES` secara sadar. Tambahkan nilai contoh parameter baru ke `PARAMETERS`.
 
 ## Frontend
 
@@ -112,6 +117,7 @@ Request -> public/index.php -> Kernel -> middleware global -> Router -> middlewa
 - Komponen view di `resources/views/components`. Pakai `$this->component('nama', [...])`, atau `$this->startComponent()` / `$this->endComponent()` untuk komponen dengan slot (`card`, `form`, `table`, `modal`).
 - Ikon memakai helper `icon('nama-lucide', 'kelas')`. Setelah menambah ikon baru, jalankan `npm run build`.
 - Tidak boleh ada atribut `style`, elemen `<style>`, atau event handler inline (`onclick`) di view browser karena CSP. Perilaku JS lewat atribut `data-*` dan modul di `public/assets/js`. Dicek oleh `TemplateHygieneTest`.
+- Pesan flash sukses/error (`$this->flash('success'|'error', ...)`) tampil sebagai modal SweetAlert2 lewat `public/assets/js/flash.js`; komponen `flash-messages` hanya merender data tersembunyi dan fallback `<noscript>`. Modal flash ditampilkan lebih dulu, baru modal form yang berisi error validasi dibuka. Error validasi per field tetap tampil di bawah input.
 - Aksi berisiko: tambahkan `data-confirm="pesan"` pada form. Tombol submit dengan `data-loading` otomatis menampilkan status loading.
 - Aset hasil build di `public/assets` ikut di-commit.
 
@@ -212,7 +218,7 @@ Request -> public/index.php -> Kernel -> middleware global -> Router -> middlewa
 ## Testimoni
 
 - `TestimonialService` (`app/Services/Content`): `canWrite()` mensyaratkan minimal satu pembayaran `approved` (BR-TST-01); `save()` membuat atau mengubah satu-satunya testimoni member (unique `user_id`) dan setiap perubahan mengembalikan status ke `pending`, mencabut featured, serta mengosongkan data review.
-- Moderasi admin hanya untuk testimoni `pending` (approve atau reject dengan alasan); featured hanya untuk testimoni `approved`. Member menerima notifikasi in-app dan email.
+- Moderasi admin hanya untuk testimoni `pending` (approve atau reject dengan alasan); featured hanya untuk testimoni `approved`. Member menerima notifikasi in-app saja (N-13).
 - Homepage memakai `PublicCatalogModel::featuredTestimonials()` (approved, featured, akun aktif) dan menampilkan nama depan saja.
 - Foto profil privat hanya disajikan publik lewat `route('media.testimonial', ['testimonialId' => ...])`, dan hanya bila testimoni `approved` dan akun aktif.
 - Hanya modal pertama yang berisi field error yang terbuka otomatis (beberapa modal di satu halaman dapat memakai nama field yang sama).
@@ -228,7 +234,17 @@ Request -> public/index.php -> Kernel -> middleware global -> Router -> middlewa
 - Retensi pembersihan diatur di `config/maintenance.php` (token, `login_attempts` 90 hari, `rate_limits`, file log 30 hari).
 - Di test, ganti `MaintenanceState` dengan direktori temp dan ubah `maintenance.piggyback` lewat `Config::set()` (lihat `tests/Integration/System/MaintenanceTest.php`).
 
+## Dashboard, Laporan, dan Activity Log
+
+- Dashboard admin dari `AdminDashboardService`, dashboard member dari `MemberDashboardService` (aktivitas terbaru hanya dari `activity_logs` milik member sendiri dengan daftar aksi tertentu).
+- Laporan di `app/Services/Report`: `RevenueReportService` (Kas Diterima berdasarkan `payments.approved_at`; Pendapatan Per Periode berdasarkan `membership_periods.starts_on`), `MemberReportService`, `RegistrationReportService`. Total keduanya untuk seluruh rentang selalu sama (`allTimeTotals()`).
+- `ReportFilter::fromInput()` memvalidasi tanggal (`Y-m-d`), menukar rentang terbalik, membatasi maksimal 24 bulan, default 6 bulan terakhir.
+- Export lewat `admin.reports.export` (`?format=csv|pdf`) dan dicatat sebagai `report.exported`. `CsvExporter` menulis BOM UTF-8 dan memberi prefix `'` pada teks berawalan `=`, `+`, `-`, `@`, tab, atau carriage return. `PdfExporter` membungkus Dompdf dengan remote, PHP, dan JavaScript nonaktif, font DejaVu bawaan Dompdf, cache di `storage/framework/dompdf`.
+- Grafik memakai komponen `chart` (atribut `data-chart` berisi JSON) dan `public/assets/js/charts.js`. Halaman yang memakai grafik menambahkan `$this->component('chart-scripts')` di section `scripts` layout admin.
+- Activity log admin (`admin.activity-logs.index`) hanya baca, dengan filter pelaku, peran, aksi, dan tanggal.
+- Test: `tests/Integration/Admin/ReportTest.php`, `tests/Integration/Member/MemberDashboardTest.php`, `tests/Unit/Services/ReportHelpersTest.php`.
+
 ## Catatan Sementara
 
-- Navigasi publik sudah memakai `route()`. Menu `member-nav` dan `admin-sidebar` memakai key `route` untuk halaman yang sudah ada; item tanpa `route` (laporan dan activity log) masih memakai `url('/path')` sampai route-nya dibuat (M13).
-- `DemoSeeder` belum membuat sesi dan pendaftaran kelas. Tambahkan setelah generator sesi (M6) dan pendaftaran kelas (M10) tersedia.
+- Navigasi publik, `member-nav`, dan `admin-sidebar` sudah memakai route bernama untuk semua halaman.
+- `DemoSeeder` membuat riwayat kelas 14 hari terakhir (hanya pada tanggal yang tercakup periode membership, sebagian dibatalkan member) dan satu pendaftaran mendatang untuk `ayu`.

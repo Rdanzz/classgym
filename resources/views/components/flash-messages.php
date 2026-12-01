@@ -1,15 +1,22 @@
 <?php
 
-$success = $flashSuccess ?? null;
-$error = $flashError ?? null;
+$messages = array_filter([
+    'success' => (string) ($flashSuccess ?? ''),
+    'error' => (string) ($flashError ?? ''),
+], static fn (string $message): bool => $message !== '');
+$wrapperClass = $wrapperClass ?? '';
 ?>
-<?php if (!empty($success) || !empty($error)): ?>
-<div class="space-y-3">
-    <?php if (!empty($success)): ?>
-    <?= $this->component('alert', ['tone' => 'success', 'message' => (string) $success, 'dismissible' => true]) ?>
-    <?php endif ?>
-    <?php if (!empty($error)): ?>
-    <?= $this->component('alert', ['tone' => 'error', 'message' => (string) $error, 'dismissible' => true]) ?>
-    <?php endif ?>
+<?php if ($messages !== []): ?>
+<div hidden data-flash-messages>
+    <?php foreach ($messages as $tone => $message): ?>
+    <p data-flash data-flash-tone="<?= e($tone) ?>"><?= e($message) ?></p>
+    <?php endforeach ?>
 </div>
+<noscript>
+    <div class="<?= e(class_list([$wrapperClass, 'space-y-3'])) ?>">
+        <?php foreach ($messages as $tone => $message): ?>
+        <?= $this->component('alert', ['tone' => $tone, 'message' => $message]) ?>
+        <?php endforeach ?>
+    </div>
+</noscript>
 <?php endif ?>

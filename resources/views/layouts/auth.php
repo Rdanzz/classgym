@@ -31,9 +31,7 @@
         <main class="flex flex-col px-5 py-8 sm:px-10 lg:justify-center lg:px-16 xl:px-24">
             <div class="mb-10 lg:hidden"><?= $this->component('brand', ['theme' => 'light']) ?></div>
             <div class="mx-auto w-full max-w-md">
-                <?php if (!empty($flashSuccess) || !empty($flashError)): ?>
-                <div class="mb-6"><?= $this->component('flash-messages', ['flashSuccess' => $flashSuccess ?? null, 'flashError' => $flashError ?? null]) ?></div>
-                <?php endif ?>
+                <?= $this->component('flash-messages', ['flashSuccess' => $flashSuccess ?? null, 'flashError' => $flashError ?? null, 'wrapperClass' => 'mb-6']) ?>
                 <?= $this->section('content') ?>
             </div>
         </main>

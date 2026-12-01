@@ -25,6 +25,11 @@ return [
         'confirm' => 'Ya, lanjutkan',
         'cancel' => 'Batal',
     ],
+    'flash' => [
+        'success' => 'Berhasil',
+        'error' => 'Gagal',
+        'close' => 'OK',
+    ],
     'pagination' => [
         'label' => 'Navigasi halaman',
         'previous' => 'Sebelumnya',

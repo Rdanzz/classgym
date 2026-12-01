@@ -9,6 +9,11 @@ $uiStrings = [
         'confirm' => __('ui.confirm.confirm'),
         'cancel' => __('ui.confirm.cancel'),
     ],
+    'flash' => [
+        'success' => __('ui.flash.success'),
+        'error' => __('ui.flash.error'),
+        'close' => __('ui.flash.close'),
+    ],
 ];
 ?>
 <script type="application/json" id="ui-strings" nonce="<?= e(nonce()) ?>"><?= json_encode($uiStrings, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?></script>

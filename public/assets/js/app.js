@@ -1,4 +1,5 @@
 import { initConfirmations } from './confirm.js';
+import { showFlashMessages } from './flash.js';
 import { initNavigation } from './navigation.js';
 import { initUploadPreviews } from './upload-preview.js';
 import { strings } from './strings.js';
@@ -13,10 +14,12 @@ function initAlerts() {
     });
 }
 
-function initModals() {
+function openInvalidDialog() {
     const invalidDialog = Array.from(document.querySelectorAll('dialog')).find((dialog) => dialog.querySelector('[aria-invalid="true"]'));
     invalidDialog?.showModal();
+}
 
+function initModals() {
     document.addEventListener('click', (event) => {
         if (!(event.target instanceof Element)) {
             return;
@@ -72,3 +75,4 @@ initModals();
 initConfirmations();
 initLoadingButtons();
 initUploadPreviews();
+showFlashMessages().then(openInvalidDialog);

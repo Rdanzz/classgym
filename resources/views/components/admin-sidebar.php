@@ -28,12 +28,12 @@ $groups = [
         ['label' => __('ui.admin_nav.settings'), 'path' => '/admin/settings', 'route' => 'admin.settings.edit', 'icon' => 'settings'],
     ]],
     ['label' => __('ui.admin_nav.analytics'), 'items' => [
-        ['label' => __('ui.admin_nav.revenue_report'), 'path' => '/admin/reports/revenue', 'icon' => 'chart-column'],
-        ['label' => __('ui.admin_nav.member_report'), 'path' => '/admin/reports/members', 'icon' => 'chart-line'],
-        ['label' => __('ui.admin_nav.registration_report'), 'path' => '/admin/reports/registrations', 'icon' => 'chart-pie'],
+        ['label' => __('ui.admin_nav.revenue_report'), 'path' => '/admin/reports/revenue', 'route' => 'admin.reports.revenue', 'icon' => 'chart-column'],
+        ['label' => __('ui.admin_nav.member_report'), 'path' => '/admin/reports/members', 'route' => 'admin.reports.members', 'icon' => 'chart-line'],
+        ['label' => __('ui.admin_nav.registration_report'), 'path' => '/admin/reports/registrations', 'route' => 'admin.reports.registrations', 'icon' => 'chart-pie'],
     ]],
     ['label' => __('ui.admin_nav.system'), 'items' => [
-        ['label' => __('ui.admin_nav.activity_logs'), 'path' => '/admin/activity-logs', 'icon' => 'history'],
+        ['label' => __('ui.admin_nav.activity_logs'), 'path' => '/admin/activity-logs', 'route' => 'admin.activity-logs.index', 'icon' => 'history'],
     ]],
 ];
 

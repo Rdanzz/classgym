@@ -43,14 +43,13 @@
             <div class="mb-8"><?= $this->section('header') ?></div>
             <?php endif ?>
 
-            <?php if (!empty($flashSuccess) || !empty($flashError)): ?>
-            <div class="mb-6"><?= $this->component('flash-messages', ['flashSuccess' => $flashSuccess ?? null, 'flashError' => $flashError ?? null]) ?></div>
-            <?php endif ?>
+            <?= $this->component('flash-messages', ['flashSuccess' => $flashSuccess ?? null, 'flashError' => $flashError ?? null, 'wrapperClass' => 'mb-6']) ?>
 
             <?= $this->section('content') ?>
         </main>
     </div>
 
     <?= $this->component('scripts') ?>
+    <?= $this->section('scripts') ?>
 </body>
 </html>

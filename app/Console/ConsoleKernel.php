@@ -13,6 +13,7 @@ use App\Console\Commands\PaymentsExpireCommand;
 use App\Console\Commands\RemindersSendCommand;
 use App\Console\Commands\ScheduleRunCommand;
 use App\Console\Commands\SessionsGenerateCommand;
+use App\Console\Commands\StorageCheckCommand;
 use App\Core\Container;
 use App\Core\Support\Logger;
 use Throwable;
@@ -29,6 +30,7 @@ final class ConsoleKernel
         PaymentsExpireCommand::class,
         RemindersSendCommand::class,
         ScheduleRunCommand::class,
+        StorageCheckCommand::class,
     ];
 
     public function __construct(

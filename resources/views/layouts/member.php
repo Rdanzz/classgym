@@ -21,9 +21,7 @@
         <div class="mb-6"><?= $this->component('verify-email-banner', ['authUser' => $authUser]) ?></div>
         <?php endif ?>
 
-        <?php if (!empty($flashSuccess) || !empty($flashError)): ?>
-        <div class="mb-6"><?= $this->component('flash-messages', ['flashSuccess' => $flashSuccess ?? null, 'flashError' => $flashError ?? null]) ?></div>
-        <?php endif ?>
+        <?= $this->component('flash-messages', ['flashSuccess' => $flashSuccess ?? null, 'flashError' => $flashError ?? null, 'wrapperClass' => 'mb-6']) ?>
 
         <?= $this->section('content') ?>
     </main>
